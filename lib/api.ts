@@ -326,3 +326,177 @@ export async function analyzeVideo(videoFile: File) {
   return await response.json();
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Shared helpers                                                      */
+/* ------------------------------------------------------------------ */
+
+export type Paginated<T> = {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+};
+
+/** Turn a DRF error body into one readable message ("title: Ensure this field…"). */
+async function errorMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as Record<string, unknown>;
+    if (typeof body.error === 'string') return body.error;
+    if (typeof body.detail === 'string') return body.detail;
+    for (const [field, val] of Object.entries(body)) {
+      const first = Array.isArray(val) ? val[0] : val;
+      if (typeof first === 'string') {
+        return field === 'non_field_errors' ? first : `${field.replace(/_/g, ' ')}: ${first}`;
+      }
+    }
+  } catch {
+    /* not JSON */
+  }
+  if (response.status === 413) return 'The upload is too large for the server.';
+  return `${fallback} (HTTP ${response.status})`;
+}
+
+function qs(params: Record<string, string | number | undefined>): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '' && v !== 'all') p.set(k, String(v));
+  const s = p.toString();
+  return s ? `?${s}` : '';
+}
+
+/* ------------------------------------------------------------------ */
+/* Forum                                                               */
+/* ------------------------------------------------------------------ */
+
+export type ForumCategory = 'general' | 'detection' | 'research' | 'support' | 'news';
+
+export type ForumThread = {
+  id: number;
+  title: string;
+  content: string;
+  category: ForumCategory;
+  author: string;
+  post_count: number;
+  view_count: number;
+  is_pinned: boolean;
+  is_locked: boolean;
+  last_activity: string | null;
+  created_at: string;
+  is_mine: boolean;
+};
+
+export type ForumPost = {
+  id: number;
+  content: string;
+  author: string;
+  created_at: string;
+  is_mine: boolean;
+};
+
+export async function listThreads(params: {
+  category?: string;
+  search?: string;
+  sort?: 'active' | 'new' | 'popular';
+  page?: number;
+} = {}): Promise<Paginated<ForumThread>> {
+  const res = await apiRequest(`/forum/threads/${qs(params)}`);
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not load threads'));
+  return res.json();
+}
+
+export async function getThread(id: string | number): Promise<ForumThread> {
+  const res = await apiRequest(`/forum/threads/${id}/`);
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not load thread'));
+  return res.json();
+}
+
+export async function createThread(input: { title: string; content: string; category: ForumCategory }): Promise<ForumThread> {
+  const res = await apiRequest('/forum/threads/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not create thread'));
+  return res.json();
+}
+
+export async function deleteThread(id: number): Promise<void> {
+  const res = await apiRequest(`/forum/threads/${id}/`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not delete thread'));
+}
+
+export async function listPosts(threadId: string | number): Promise<ForumPost[]> {
+  const res = await apiRequest(`/forum/threads/${threadId}/posts/`);
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not load replies'));
+  return res.json();
+}
+
+export async function createPost(threadId: string | number, content: string): Promise<ForumPost> {
+  const res = await apiRequest(`/forum/threads/${threadId}/posts/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content }),
+  });
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not post reply'));
+  return res.json();
+}
+
+export async function deletePost(id: number): Promise<void> {
+  const res = await apiRequest(`/forum/posts/${id}/`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not delete reply'));
+}
+
+/* ------------------------------------------------------------------ */
+/* Archive                                                             */
+/* ------------------------------------------------------------------ */
+
+export type ArchiveCategory = 'political' | 'celebrity' | 'news' | 'entertainment' | 'other';
+
+export type ArchiveEntry = {
+  id: number;
+  title: string;
+  description: string;
+  category: ArchiveCategory;
+  file_path: string;
+  file_type: 'image' | 'video' | 'text' | null;
+  verdict: 'real' | 'fake' | 'uncertain' | null;
+  confidence: number | null;
+  heatmap_path: string | null;
+  text_excerpt: string | null;
+  submitted_by: string;
+  approved: boolean;
+  created_at: string;
+};
+
+export async function listArchive(params: {
+  category?: string;
+  verdict?: string;
+  file_type?: string;
+  search?: string;
+  page?: number;
+} = {}): Promise<Paginated<ArchiveEntry>> {
+  const res = await apiRequest(`/archive/entries/${qs(params)}`);
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not load the archive'));
+  return res.json();
+}
+
+export async function listMyArchive(): Promise<ArchiveEntry[]> {
+  const res = await apiRequest('/archive/mine/');
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not load your submissions'));
+  return res.json();
+}
+
+export async function submitToArchive(input: {
+  analysis_id: number | string;
+  title: string;
+  description: string;
+  category: ArchiveCategory;
+}): Promise<ArchiveEntry> {
+  const res = await apiRequest('/archive/submit/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await errorMessage(res, 'Could not submit to the archive'));
+  return res.json();
+}

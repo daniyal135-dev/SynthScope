@@ -23,6 +23,7 @@ import {
 import { getAnalysisResult, mediaFileUrl } from '@/lib/api';
 import { AppBackground, SiteFooter, SiteHeader } from '@/app/components/AppChrome';
 import { ConfidenceRing, Reveal, Stagger, StaggerItem, TiltCard } from '@/app/components/ui/motion';
+import SubmitToArchive from '@/app/components/archive/SubmitToArchive';
 
 interface ResultShape {
   id?: string;
@@ -277,6 +278,10 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
                     </AnimatePresence>
                     {copied ? 'Copied' : 'Copy link'}
                   </button>
+                  <SubmitToArchive
+                    analysisId={resultData.id ?? resolvedParams.id}
+                    defaultTitle={`${v.label} ${fileType} · case #${resultData.id ?? resolvedParams.id}`}
+                  />
                 </div>
               </div>
             </div>

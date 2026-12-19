@@ -46,7 +46,7 @@ export const SITE_NAV = [
   { href: '/dashboard', label: 'Dashboard' },
 ] as const;
 
-function useIsAuthed() {
+export function useIsAuthed() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   useEffect(() => {
     setAuthed(!!getAuthToken());
@@ -314,6 +314,7 @@ export function SiteFooter() {
           <h4 className="mb-4 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-app-muted">Explore</h4>
           <ul className="space-y-2.5 text-sm text-app-muted">
             <li><Link href="/knowledge" className="footer-link-glow">Knowledge base</Link></li>
+            <li><Link href="/demo" className="footer-link-glow">Interactive demo</Link></li>
             <li><Link href="/archive" className="footer-link-glow">Archive</Link></li>
             <li><Link href="/forum" className="footer-link-glow">Forum</Link></li>
             <li><Link href="/privacy" className="footer-link-glow">Privacy</Link> · <Link href="/terms" className="footer-link-glow">Terms</Link></li>
