@@ -3,9 +3,19 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+
 class ForumThread(models.Model):
+    CATEGORY_CHOICES = [
+        ('general', 'General'),
+        ('detection', 'Detection help'),
+        ('research', 'Research'),
+        ('support', 'Technical support'),
+        ('news', 'News & updates'),
+    ]
+
     title = models.CharField(max_length=200)
     content = models.TextField()
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='general')
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='threads')
     votes = models.IntegerField(default=0)
     view_count = models.IntegerField(default=0)
@@ -13,12 +23,13 @@ class ForumThread(models.Model):
     is_locked = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
         ordering = ['-created_at']
-    
+
     def __str__(self):
         return self.title
+
 
 class ForumPost(models.Model):
     thread = models.ForeignKey(ForumThread, on_delete=models.CASCADE, related_name='posts')
@@ -28,9 +39,9 @@ class ForumPost(models.Model):
     is_accepted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
         ordering = ['created_at']
-    
+
     def __str__(self):
         return f"Post by {self.author.username} on {self.thread.title}"

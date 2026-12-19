@@ -11,8 +11,9 @@ class AnalysisResultAdmin(admin.ModelAdmin):
 
 @admin.register(ForumThread)
 class ForumThreadAdmin(admin.ModelAdmin):
-    list_display = ['title', 'author', 'votes', 'created_at']
-    list_filter = ['created_at']
+    list_display = ['title', 'category', 'author', 'view_count', 'is_pinned', 'is_locked', 'created_at']
+    list_filter = ['category', 'is_pinned', 'is_locked', 'created_at']
+    list_editable = ['is_pinned', 'is_locked']
     search_fields = ['title', 'content']
 
 @admin.register(ForumPost)
@@ -25,4 +26,11 @@ class ForumPostAdmin(admin.ModelAdmin):
 class PDAEntryAdmin(admin.ModelAdmin):
     list_display = ['title', 'category', 'submitted_by', 'approved', 'created_at']
     list_filter = ['category', 'approved', 'created_at']
+    list_editable = ['approved']
     search_fields = ['title', 'description']
+    actions = ['approve_entries']
+
+    @admin.action(description='Approve selected entries (publish to archive)')
+    def approve_entries(self, request, queryset):
+        updated = queryset.update(approved=True)
+        self.message_user(request, f'{updated} entr{"y" if updated == 1 else "ies"} approved.')
