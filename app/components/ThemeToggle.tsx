@@ -1,12 +1,13 @@
 'use client';
 
 import { Moon, Sun } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
-export const THEME_STORAGE_KEY = 'dmi-theme';
+export const THEME_STORAGE_KEY = 'dmi-theme-v2';
 
-export default function ThemeToggle() {
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+export default function ThemeToggle({ className = '' }: { className?: string }) {
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -32,15 +33,28 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
       aria-pressed={theme === 'dark'}
-      className="fixed bottom-28 left-6 z-[60] flex h-11 w-11 items-center justify-center rounded-full border border-app-border bg-app-surface text-app-text shadow-lg shadow-red-950/10 backdrop-blur-md transition-colors hover:bg-app-surface-hover hover:border-app-accent/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/45 md:bottom-32"
+      className={`relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-app-border text-app-text transition-colors hover:border-app-accent/50 hover:bg-app-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/45 ${className}`}
     >
-      {!mounted ? (
-        <span className="h-5 w-5" aria-hidden />
-      ) : theme === 'light' ? (
-        <Moon className="h-5 w-5 text-app-accent" strokeWidth={1.85} aria-hidden />
-      ) : (
-        <Sun className="h-5 w-5 text-app-accent" strokeWidth={1.85} aria-hidden />
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        {mounted ? (
+          <motion.span
+            key={theme}
+            initial={{ y: 14, rotate: -90, opacity: 0 }}
+            animate={{ y: 0, rotate: 0, opacity: 1 }}
+            exit={{ y: -14, rotate: 90, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex"
+          >
+            {theme === 'light' ? (
+              <Moon className="h-4 w-4" strokeWidth={2} aria-hidden />
+            ) : (
+              <Sun className="h-4 w-4" strokeWidth={2} aria-hidden />
+            )}
+          </motion.span>
+        ) : (
+          <span className="h-4 w-4" aria-hidden />
+        )}
+      </AnimatePresence>
     </button>
   );
 }

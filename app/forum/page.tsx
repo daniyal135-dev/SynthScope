@@ -70,14 +70,14 @@ export default function Forum() {
   const filteredThreads =
     selectedCategory === 'all' ? forumThreads : forumThreads.filter((thread) => thread.category === selectedCategory);
 
-  const card = 'rounded-2xl border border-app-border bg-app-surface/90 shadow-sm backdrop-blur-md';
+  const card = 'rounded-2xl border border-app-border bg-app-surface/90 shadow-sm';
 
   return (
     <AppBackground>
       <SiteHeader />
       <main className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="mb-12 text-center">
-          <h1 className="mb-6 text-4xl font-bold text-app-text md:text-6xl">
+          <h1 className="font-display mb-6 text-4xl font-bold text-app-text md:text-6xl">
             <span className="bg-gradient-to-r from-app-accent via-red-500 to-violet-500 bg-clip-text text-transparent">
               Community Forum
             </span>

@@ -11,12 +11,15 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@react-three/fiber": "^9.8.2",
     "axios": "^1.12.2",
     "lucide-react": "^0.544.0",
+    "motion": "^15.0.3",
     "next": "15.5.9",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "react-hook-form": "^7.62.0"
+    "react-hook-form": "^7.62.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -24,6 +27,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "eslint": "^9",
     "eslint-config-next": "15.5.9",
     "tailwindcss": "^4",

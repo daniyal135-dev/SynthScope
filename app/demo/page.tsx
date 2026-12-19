@@ -35,7 +35,7 @@ export default function Demo() {
       <SiteHeader />
       <main className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="mb-12 text-center">
-          <h1 className="mb-6 text-4xl font-bold text-app-text md:text-6xl">
+          <h1 className="font-display mb-6 text-4xl font-bold text-app-text md:text-6xl">
             <span className="bg-gradient-to-r from-app-accent via-orange-500 to-amber-500 bg-clip-text text-transparent">
               Interactive Demo
             </span>
@@ -62,10 +62,10 @@ export default function Demo() {
           ))}
         </div>
 
-        <div className="rounded-2xl border border-app-border bg-app-surface/90 p-8 shadow-sm backdrop-blur-md">
+        <div className="rounded-2xl border border-app-border bg-app-surface/90 p-8 shadow-sm">
           {activeDemo === 'image' && (
             <div className="space-y-6">
-              <h2 className="mb-4 text-2xl font-bold text-app-text">Image Analysis Demo</h2>
+              <h2 className="font-display mb-4 text-2xl font-bold text-app-text">Image Analysis Demo</h2>
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="space-y-4">
                   <div className={`${innerPanel} flex h-64 items-center justify-center`}>
@@ -112,7 +112,7 @@ export default function Demo() {
 
           {activeDemo === 'video' && (
             <div className="space-y-6">
-              <h2 className="mb-4 text-2xl font-bold text-app-text">Video Detection Demo</h2>
+              <h2 className="font-display mb-4 text-2xl font-bold text-app-text">Video Detection Demo</h2>
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="space-y-4">
                   <div className={`${innerPanel} flex h-64 items-center justify-center`}>
@@ -159,7 +159,7 @@ export default function Demo() {
 
           {activeDemo === 'text' && (
             <div className="space-y-6">
-              <h2 className="mb-4 text-2xl font-bold text-app-text">Text Analysis Demo</h2>
+              <h2 className="font-display mb-4 text-2xl font-bold text-app-text">Text Analysis Demo</h2>
               <div className="grid gap-8 md:grid-cols-2">
                 <div className="space-y-4">
                   <textarea
@@ -205,8 +205,8 @@ export default function Demo() {
         </div>
 
         <div className="mt-12 text-center">
-          <div className="rounded-2xl border border-app-accent/30 bg-app-accent-soft/30 p-8 backdrop-blur-md">
-            <h2 className="mb-4 text-3xl font-bold text-app-text">Ready to Try It Yourself?</h2>
+          <div className="rounded-2xl border border-app-accent/30 bg-app-accent-soft/30 p-8">
+            <h2 className="font-display mb-4 text-3xl font-bold text-app-text">Ready to Try It Yourself?</h2>
             <p className="mb-6 text-app-muted">Upload your own files for full analysis with detailed reports</p>
             <Link
               href="/upload/image"

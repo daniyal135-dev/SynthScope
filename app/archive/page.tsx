@@ -88,14 +88,14 @@ export default function Archive() {
     return matchesCategory && matchesSearch;
   });
 
-  const card = 'rounded-2xl border border-app-border bg-app-surface/90 p-6 shadow-sm backdrop-blur-md';
+  const card = 'rounded-2xl border border-app-border bg-app-surface/90 p-6 shadow-sm';
 
   return (
     <AppBackground>
       <SiteHeader />
       <main className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="mb-12 text-center">
-          <h1 className="mb-6 text-4xl font-bold text-app-text md:text-6xl">
+          <h1 className="font-display mb-6 text-4xl font-bold text-app-text md:text-6xl">
             <span className="bg-gradient-to-r from-violet-500 via-app-accent to-red-600 bg-clip-text text-transparent">
               Public Deepfake Archive
             </span>
@@ -189,7 +189,7 @@ export default function Archive() {
         <div className="mt-12 text-center">
           <button
             type="button"
-            className="rounded-xl border border-app-border bg-app-surface/90 px-8 py-4 font-semibold text-app-text shadow-sm backdrop-blur-md transition hover:bg-app-surface-hover"
+            className="rounded-xl border border-app-border bg-app-surface/90 px-8 py-4 font-semibold text-app-text shadow-sm transition hover:bg-app-surface-hover"
           >
             Load More Entries
           </button>

@@ -166,7 +166,7 @@ export default function AIAssistant() {
           >
             <Bot className="h-7 w-7" strokeWidth={1.75} aria-hidden />
           </button>
-          <div className="pointer-events-none absolute bottom-[4.5rem] right-0 w-52 rounded-xl border border-app-border bg-app-surface/95 p-3 text-left opacity-0 shadow-xl backdrop-blur-md transition-opacity group-hover:opacity-100">
+          <div className="pointer-events-none absolute bottom-[4.5rem] right-0 w-52 rounded-xl border border-app-border bg-app-surface/95 p-3 text-left opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
             <div className="text-sm font-semibold text-app-text">Assistant</div>
             <div className="text-xs text-app-muted">Urdu & English</div>
           </div>
@@ -174,7 +174,7 @@ export default function AIAssistant() {
       </div>
 
       {isOpen && (
-        <div className="fixed bottom-24 right-6 z-50 flex h-[500px] w-[min(100vw-2rem,24rem)] flex-col rounded-2xl border border-app-border bg-app-surface shadow-2xl shadow-red-950/10 backdrop-blur-xl">
+        <div className="fixed bottom-24 right-6 z-50 flex h-[500px] w-[min(100vw-2rem,24rem)] flex-col rounded-2xl border border-app-border bg-app-surface shadow-2xl shadow-red-950/10">
           <div className="flex items-center justify-between border-b border-app-border p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-app-accent text-white">

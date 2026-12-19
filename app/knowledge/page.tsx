@@ -90,7 +90,7 @@ export default function Knowledge() {
   const featuredArticles = articles.filter((article) => article.featured);
 
   const card =
-    'rounded-2xl border border-app-border bg-app-surface/90 p-6 shadow-sm backdrop-blur-md transition-all hover:border-app-accent/25';
+    'rounded-2xl border border-app-border bg-app-surface/90 p-6 shadow-sm transition-all hover:border-app-accent/25';
   const btnCat = (active: boolean) =>
     active
       ? 'bg-app-accent px-6 py-3 font-semibold text-white shadow-md'
@@ -108,7 +108,7 @@ export default function Knowledge() {
       <SiteHeader />
       <main className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="mb-12 text-center">
-          <h1 className="mb-6 text-4xl font-bold text-app-text md:text-6xl">
+          <h1 className="font-display mb-6 text-4xl font-bold text-app-text md:text-6xl">
             <span className="bg-gradient-to-r from-app-accent via-red-500 to-orange-400 bg-clip-text text-transparent">
               Knowledge Base
             </span>
@@ -119,7 +119,7 @@ export default function Knowledge() {
         </div>
 
         <div className="mb-12">
-          <h2 className="mb-6 text-2xl font-bold text-app-text">⭐ Featured Articles</h2>
+          <h2 className="font-display mb-6 text-2xl font-bold text-app-text">⭐ Featured Articles</h2>
           <div className="grid gap-6 md:grid-cols-2">
             {featuredArticles.map((article) => (
               <div key={article.id} className={`${card} hover:scale-[1.01]`}>
@@ -171,7 +171,7 @@ export default function Knowledge() {
         </div>
 
         <div className="space-y-6">
-          <h2 className="mb-6 text-2xl font-bold text-app-text">📖 All Articles</h2>
+          <h2 className="font-display mb-6 text-2xl font-bold text-app-text">📖 All Articles</h2>
           {filteredArticles.map((article) => (
             <div key={article.id} className={`${card} hover:scale-[1.005]`}>
               <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
@@ -199,9 +199,9 @@ export default function Knowledge() {
           ))}
         </div>
 
-        <div className="mt-12 rounded-3xl border border-app-border bg-app-accent-soft/40 p-8 backdrop-blur-md">
+        <div className="mt-12 rounded-3xl border border-app-border bg-app-accent-soft/40 p-8">
           <div className="text-center">
-            <h3 className="mb-4 text-2xl font-bold text-app-text">📧 Stay Updated</h3>
+            <h3 className="font-display mb-4 text-2xl font-bold text-app-text">📧 Stay Updated</h3>
             <p className="mb-6 text-app-muted">Get the latest articles and research updates delivered to your inbox</p>
             <div className="mx-auto flex max-w-md flex-col gap-4 md:flex-row">
               <input

@@ -1,146 +1,171 @@
 'use client';
 
+import { motion } from 'motion/react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { AppBackground, SiteHeader } from '@/app/components/AppChrome';
+import { ArrowRight, Bot, Eraser, FileText, UserRound } from 'lucide-react';
 import { analyzeText } from '@/lib/api';
+import { AnalyzerShell, ErrorNote, InfoPanel, ScanOverlay, useStages } from '@/app/components/analyze/AnalyzerShell';
+
+// must match backend limits in analysis/views.py
+const MIN_CHARS = 10;
+const MAX_CHARS = 10000;
+const STAGES = ['Sending text', 'Cleaning & tokenizing', 'Running DeBERTa-v3', 'Scoring human vs AI'];
+
+const SAMPLES = [
+  {
+    icon: UserRound,
+    label: 'Human-style sample',
+    hint: 'Casual, conversational',
+    text: "Honestly the weather today is kind of perfect: clear sky, a little breeze. I'm thinking I'll skip the bus and just walk to the park after lunch, maybe grab a coffee on the way.",
+  },
+  {
+    icon: Bot,
+    label: 'AI-style sample',
+    hint: 'Formal, uniform phrasing',
+    text: 'The meteorological conditions exhibit optimal parameters for outdoor recreational activities. Atmospheric clarity and moderate wind velocity collectively suggest favorable circumstances for pedestrian locomotion within designated green spaces.',
+  },
+];
 
 export default function TextUpload() {
+  const router = useRouter();
   const [text, setText] = useState('');
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const stage = useStages(busy, STAGES, 1800);
 
-  const handleAnalyze = async () => {
-    if (!text.trim()) return;
+  const len = text.trim().length;
+  const valid = len >= MIN_CHARS && len <= MAX_CHARS;
+  const pct = Math.min(100, (text.length / MAX_CHARS) * 100);
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
+  const run = async () => {
+    if (!valid || busy) return;
     setError(null);
-    setIsAnalyzing(true);
-
+    setBusy(true);
     try {
       const data = await analyzeText(text.trim());
       const id = data?.result?.id;
-      if (id == null || id === undefined) {
-        throw new Error('Invalid response: missing result id');
-      }
-      window.location.href = `/results/${id}`;
+      if (id === undefined || id === null) throw new Error('The server did not return a result id.');
+      router.push(`/results/${id}`);
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Text analysis failed';
-      setError(message);
-      setIsAnalyzing(false);
+      setError(e instanceof Error ? e.message : 'Text analysis failed.');
+      setBusy(false);
     }
   };
 
-  const panelOuter =
-    'rounded-3xl border border-app-border bg-app-surface/90 p-8 shadow-sm backdrop-blur-md transition-colors hover:bg-app-surface';
-
-  const inputCls =
-    'w-full rounded-xl border border-app-border bg-app-bg-mid p-6 text-app-text placeholder:text-app-muted/70 transition-colors focus:border-app-accent focus:outline-none focus:ring-2 focus:ring-app-accent/25';
-
   return (
-    <AppBackground>
-      <SiteHeader />
-      <main className="relative z-10 mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="mb-12 text-center">
-          <h1 className="mb-6 text-4xl font-bold text-app-text md:text-6xl">
-            <span className="bg-gradient-to-r from-violet-500 via-fuchsia-500 to-rose-500 bg-clip-text text-transparent">
-              Analyze Text
-            </span>
-          </h1>
-          <p className="mb-8 text-xl text-app-muted">
-            Paste text to detect AI-generated content and get detailed explanations
-          </p>
-        </div>
-
-        <div className={panelOuter}>
-          <div className="space-y-6">
-            <div>
-              <label htmlFor="text-input" className="mb-4 block font-semibold text-app-text">
-                📝 Enter or paste your text here
-              </label>
-              <textarea
-                id="text-input"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Paste the text you want to analyze for AI-generated content..."
-                className={`${inputCls} h-64 resize-none`}
-              />
-              <div className="mt-2 text-right text-sm text-app-muted">{text.length} characters</div>
-            </div>
-
-            <div className="rounded-xl border border-app-border bg-app-bg-mid/80 p-6">
-              <h4 className="mb-4 font-semibold text-app-text">💡 Try these sample texts:</h4>
-              <div className="grid gap-4 md:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setText(
-                      'The weather today is quite pleasant with clear skies and a gentle breeze. I think it would be perfect for a walk in the park.'
-                    )
-                  }
-                  className="rounded-lg border border-app-border bg-app-surface/80 p-4 text-left text-app-muted transition-colors hover:border-app-accent/30 hover:bg-app-accent-soft hover:text-app-text"
-                >
-                  <div className="mb-2 font-semibold text-app-text">Human-written text</div>
-                  <div className="text-sm">Natural, conversational style</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setText(
-                      'The meteorological conditions exhibit optimal parameters for outdoor recreational activities. Atmospheric clarity and wind velocity suggest favorable conditions for pedestrian locomotion in designated green spaces.'
-                    )
-                  }
-                  className="rounded-lg border border-app-border bg-app-surface/80 p-4 text-left text-app-muted transition-colors hover:border-app-accent/30 hover:bg-app-accent-soft hover:text-app-text"
-                >
-                  <div className="mb-2 font-semibold text-app-text">AI-generated text</div>
-                  <div className="text-sm">Formal, repetitive patterns</div>
-                </button>
-              </div>
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-center text-sm text-red-200"
-              >
-                {error}
-              </div>
-            )}
-
-            <div className="text-center">
+    <AnalyzerShell
+      title="AI-text"
+      accentWord="detection"
+      subtitle="Paste a passage to estimate whether it was written by a person or generated by a language model."
+    >
+      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+        <div className="glass viewfinder relative overflow-hidden rounded-3xl">
+          <span className="vf tl" />
+          <span className="vf tr" />
+          <span className="vf bl" />
+          <span className="vf br" />
+          <div className="flex items-center justify-between border-b border-app-border px-6 py-3.5">
+            <label htmlFor="text-input" className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-app-muted">
+              <FileText className="h-3.5 w-3.5 text-app-accent" aria-hidden />
+              Input text
+            </label>
+            {text && !busy ? (
               <button
                 type="button"
-                onClick={handleAnalyze}
-                disabled={!text.trim() || isAnalyzing}
-                className={`rounded-xl px-12 py-4 text-lg font-semibold text-white transition-all duration-300 ${
-                  !text.trim() || isAnalyzing
-                    ? 'cursor-not-allowed bg-app-muted'
-                    : 'bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500'
-                }`}
+                onClick={() => setText('')}
+                className="flex items-center gap-1.5 text-xs text-app-muted transition-colors hover:text-app-accent"
               >
-                {isAnalyzing ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                    Analyzing Text...
-                  </span>
-                ) : (
-                  'Analyze Text'
-                )}
+                <Eraser className="h-3.5 w-3.5" aria-hidden /> Clear
               </button>
+            ) : null}
+          </div>
+          <div className="relative">
+            <textarea
+              id="text-input"
+              value={text}
+              disabled={busy}
+              maxLength={MAX_CHARS}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Paste the text you want to check…"
+              className="block h-[22rem] w-full resize-none bg-transparent px-6 py-5 text-[15px] leading-relaxed text-app-text outline-none placeholder:text-app-muted/60"
+            />
+            <ScanOverlay active={busy} stage={stage.label} step={stage.index} total={STAGES.length} />
+          </div>
+          <div className="border-t border-app-border px-6 py-3">
+            <div className="flex items-center justify-between font-mono text-[11px] text-app-muted">
+              <span>
+                {words} words · {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()} chars
+              </span>
+              <span className={len > 0 && len < MIN_CHARS ? 'text-app-accent' : ''}>
+                {len > 0 && len < MIN_CHARS ? `min ${MIN_CHARS} characters` : 'first 512 tokens are scored'}
+              </span>
             </div>
-
-            <div className="rounded-xl border border-app-border bg-app-bg-mid/80 p-6">
-              <h4 className="mb-4 font-semibold text-app-text">🔍 What We Analyze</h4>
-              <div className="grid gap-4 text-sm text-app-muted md:grid-cols-2">
-                <div>• Writing patterns and style</div>
-                <div>• Repetitive phrasing detection</div>
-                <div>• Vocabulary complexity analysis</div>
-                <div>• Sentence structure patterns</div>
-                <div>• Statistical language models</div>
-                <div>• Processing time: 10-30 seconds</div>
-              </div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-app-border">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-app-real to-app-accent"
+                animate={{ width: `${pct}%` }}
+                transition={{ type: 'spring', stiffness: 160, damping: 26 }}
+              />
             </div>
           </div>
         </div>
-      </main>
-    </AppBackground>
+
+        <div className="flex flex-col gap-6">
+          <InfoPanel
+            model="DeBERTa-v3-base"
+            rows={[
+              { k: 'Task', v: 'Human vs AI-generated' },
+              { k: 'Length', v: '10 – 10,000 characters' },
+              { k: 'Context', v: 'First 512 tokens' },
+              { k: 'Uncertain below', v: '60% confidence' },
+            ]}
+          />
+
+          <div className="glass rounded-3xl p-6">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-app-muted">Try a sample</div>
+            <div className="mt-3 grid gap-3">
+              {SAMPLES.map((s) => (
+                <button
+                  key={s.label}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setText(s.text)}
+                  className="interactive-tile flex items-center gap-3 rounded-xl border border-app-border bg-app-bg-mid/50 p-3 text-left"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-app-accent-soft text-app-accent">
+                    <s.icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-app-text">{s.label}</span>
+                    <span className="block text-xs text-app-muted">{s.hint}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={run}
+              disabled={!valid || busy}
+              className="btn-primary-glow mt-5 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[15px] font-semibold text-white disabled:cursor-not-allowed disabled:bg-app-muted/40"
+            >
+              {busy ? (
+                <>
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  Analyzing…
+                </>
+              ) : (
+                <>
+                  Analyze text <ArrowRight className="h-4 w-4" aria-hidden />
+                </>
+              )}
+            </button>
+            <ErrorNote message={error} />
+          </div>
+        </div>
+      </div>
+    </AnalyzerShell>
   );
 }
