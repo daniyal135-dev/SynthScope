@@ -406,6 +406,29 @@ body {
     display: none;
   }
 
+  /* Logo scan line: sweeps on hover of the parent .group */
+  .logo-scan {
+    transform-box: view-box;
+    transition: transform 0.3s ease;
+  }
+
+  .group:hover .logo-scan {
+    animation: logo-scan 1.4s ease-in-out infinite;
+  }
+
+  @keyframes logo-scan {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    25% {
+      transform: translate3d(0, -8px, 0);
+    }
+    75% {
+      transform: translate3d(0, 8px, 0);
+    }
+  }
+
   /* Corner brackets (forensic viewfinder) */
   .viewfinder {
     position: relative;

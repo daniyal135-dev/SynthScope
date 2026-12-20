@@ -390,7 +390,9 @@ export default function Dashboard() {
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="truncate font-semibold text-app-text">
-                                {a.file_type === 'text' ? `Text sample #${a.id}` : basenamePath(a.file_path)}
+                                {a.file_type === 'text'
+                                  ? (a.metadata?.text_content?.slice(0, 60) || `Text sample #${a.id}`)
+                                  : a.metadata?.file_name || basenamePath(a.file_path)}
                               </div>
                               <div className="font-mono text-[11px] text-app-muted">
                                 {a.file_type.toUpperCase()} · {new Date(a.created_at).toLocaleString()}

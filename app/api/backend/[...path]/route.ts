@@ -27,6 +27,18 @@ async function proxy(req: NextRequest, pathSegments: string[]) {
     );
   }
 
+  // Only forward clean path segments: no traversal, no encoded slashes (keeps the proxy
+  // limited to the backend /api/ tree, e.g. it can't be used to reach /admin/).
+  const decoded = pathSegments.map((seg) => {
+    try {
+      return decodeURIComponent(seg);
+    } catch {
+      return seg;
+    }
+  });
+  if (decoded.some((seg) => seg === '..' || seg === '.' || seg.includes('/') || seg.includes('\\'))) {
+    return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
+  }
   const pathPart = pathSegments.length ? pathSegments.join('/') : '';
   const slug = pathPart
     ? pathPart.endsWith('/')

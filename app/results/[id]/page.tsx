@@ -157,8 +157,12 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
   const created = resultData.created_at ? new Date(resultData.created_at) : null;
   const VerdictIcon = v.icon;
 
+  type Frame = { frame_number: number; timestamp_s?: number | null; confidence: number; heatmap_path?: string };
+  const suspiciousFrames: Frame[] = Array.isArray(metadata.suspicious_frames) ? (metadata.suspicious_frames as Frame[]) : [];
+
   const primitives = Object.entries(metadata).filter(([, val]) => val === null || typeof val !== 'object');
-  const complex = Object.entries(metadata).filter(([, val]) => val !== null && typeof val === 'object');
+  const HIDDEN = new Set(['suspicious_frames', 'timeline', 'text_content']);
+  const complex = Object.entries(metadata).filter(([k, val]) => val !== null && typeof val === 'object' && !HIDDEN.has(k));
 
   const downloadReport = () => {
     const report = {
@@ -347,6 +351,35 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
                 <p className="mt-3 leading-relaxed text-app-muted">{explanation}</p>
               </div>
             </Reveal>
+
+            {suspiciousFrames.length > 0 ? (
+              <Reveal delay={0.12}>
+                <div className="glass rounded-3xl p-6">
+                  <h2 className="font-display flex items-center gap-2 text-lg font-bold text-app-text">
+                    <Video className="h-4 w-4 text-app-accent" aria-hidden /> Most suspicious frames
+                  </h2>
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {suspiciousFrames.map((f) => (
+                      <figure key={f.frame_number} className="overflow-hidden rounded-xl border border-app-border bg-black/30">
+                        {f.heatmap_path ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- dynamic backend media URL
+                          <img src={mediaFileUrl(f.heatmap_path)} alt={`Frame ${f.frame_number} heatmap`} loading="lazy" className="aspect-video w-full object-cover" />
+                        ) : (
+                          <div className="aspect-video" />
+                        )}
+                        <figcaption className="flex items-center justify-between px-2.5 py-1.5 font-mono text-[11px] text-app-muted">
+                          <span>
+                            #{f.frame_number}
+                            {f.timestamp_s != null ? ` · ${f.timestamp_s}s` : ''}
+                          </span>
+                          <span className="font-semibold text-app-accent">{Math.round(f.confidence * 100)}%</span>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              </Reveal>
+            ) : null}
 
             <Reveal delay={0.15}>
               <div className="glass rounded-3xl p-6">

@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
@@ -17,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
+import LogoMark from './LogoMark';
 import { getAuthToken, removeAuthToken } from '@/lib/api';
 
 /* ------------------------------------------------------------------ */
@@ -60,20 +60,13 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       href="/"
       className="group flex shrink-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-app-accent/45"
     >
-      <span className="relative flex h-9 w-9 items-center justify-center">
-        <span className="glow-spot absolute -inset-2 rounded-full opacity-70 transition-opacity group-hover:opacity-100 [--spot:var(--app-accent-ring)]" />
-        <Image
-          src="/banner/logo.png"
-          alt=""
-          width={72}
-          height={72}
-          priority
-          className="relative h-9 w-9 rounded-full object-cover ring-1 ring-white/10 transition-transform duration-500 group-hover:rotate-[20deg] group-hover:scale-110"
-        />
+      <span className="relative flex h-9 w-9 items-center justify-center text-app-text">
+        <span className="glow-spot absolute -inset-2 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100 [--spot:var(--app-accent-soft)]" />
+        <LogoMark size={36} animated className="relative transition-transform duration-500 group-hover:scale-110" />
       </span>
       {!compact ? (
         <span className="flex flex-col leading-none">
-          <span className="font-display text-[15px] font-bold tracking-tight text-app-text">
+          <span className="font-display text-[17px] font-bold tracking-tight text-app-text">
             DMI<span className="text-app-accent">+</span>
           </span>
           <span className="mt-0.5 font-mono text-[9.5px] uppercase tracking-[0.22em] text-app-muted">

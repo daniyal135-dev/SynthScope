@@ -97,7 +97,8 @@ export function removeAuthToken(): void {
  */
 async function apiRequest(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  base: string = apiBase()
 ): Promise<Response> {
   const token = getAuthToken();
 
@@ -105,8 +106,12 @@ async function apiRequest(
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
+  if (base !== apiBase()) {
+    // direct-to-backend calls (bypassing the Next.js proxy) may hit an ngrok free tunnel
+    headers.set('ngrok-skip-browser-warning', 'true');
+  }
 
-  const response = await fetch(`${apiBase()}${endpoint}`, {
+  const response = await fetch(`${base}${endpoint}`, {
     ...options,
     headers,
   });
@@ -117,10 +122,32 @@ async function apiRequest(
     if (typeof window !== 'undefined') {
       window.location.href = '/auth/signin';
     }
-    throw new Error('Unauthorized');
+    throw new Error('Your session has expired. Please sign in again.');
   }
 
   return response;
+}
+
+/**
+ * Uploads (image/video) can bypass the Next.js proxy, whose host (e.g. Vercel) caps request
+ * bodies at ~4.5 MB. Set NEXT_PUBLIC_DIRECT_UPLOAD=true and NEXT_PUBLIC_API_URL to the public
+ * backend URL (ending in /api), and allow the frontend origin in the backend CORS settings.
+ */
+const PROXY_BODY_LIMIT = 4 * 1024 * 1024;
+
+function uploadBase(): string {
+  const direct = process.env.NEXT_PUBLIC_DIRECT_UPLOAD === 'true' && process.env.NEXT_PUBLIC_API_URL;
+  return direct ? process.env.NEXT_PUBLIC_API_URL!.replace(/\/+$/, '') : apiBase();
+}
+
+function assertUploadSize(file: File) {
+  const base = uploadBase();
+  const viaProxy = typeof window !== 'undefined' && base.startsWith(`${window.location.origin}/api/backend`);
+  if (viaProxy && file.size > PROXY_BODY_LIMIT) {
+    throw new Error(
+      `This file is ${(file.size / 1024 / 1024).toFixed(1)} MB, but this deployment only accepts uploads up to 4 MB. Please use a smaller file.`
+    );
+  }
 }
 
 /**
@@ -192,14 +219,11 @@ export async function analyzeImage(imageFile: File) {
   const formData = new FormData();
   formData.append('image', imageFile);
 
-  const response = await apiRequest('/analysis/image/', {
-    method: 'POST',
-    body: formData,
-  });
+  assertUploadSize(imageFile);
+  const response = await apiRequest('/analysis/image/', { method: 'POST', body: formData }, uploadBase());
 
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || 'Image analysis failed');
+    throw new Error(await errorMessage(response, 'Image analysis failed'));
   }
 
   return await response.json();
@@ -216,14 +240,7 @@ export async function analyzeText(text: string) {
   });
 
   if (!response.ok) {
-    let message = 'Text analysis failed';
-    try {
-      const err = await response.json();
-      message = (err.error as string) || (err.detail as string) || message;
-    } catch {
-      /* ignore */
-    }
-    throw new Error(message);
+    throw new Error(await errorMessage(response, 'Text analysis failed'));
   }
 
   return await response.json();
@@ -234,7 +251,9 @@ export async function getAnalysisResult(id: string) {
   const response = await apiRequest(`/analysis/results/${id}/`);
   
   if (!response.ok) {
-    throw new Error('Failed to fetch analysis result');
+    throw new Error(
+      response.status === 404 ? 'This analysis does not exist or belongs to another account.' : await errorMessage(response, 'Failed to fetch analysis result')
+    );
   }
 
   const data = await response.json();
@@ -247,6 +266,7 @@ export type AnalysisResultRow = {
   id: number;
   file_type: string;
   file_path: string;
+  metadata?: { file_name?: string; text_content?: string };
   verdict: string;
   confidence: number;
   created_at: string;
@@ -302,7 +322,7 @@ export async function getUserProfile() {
   const response = await apiRequest('/auth/profile/');
   
   if (!response.ok) {
-    throw new Error('Failed to fetch user profile');
+    throw new Error(await errorMessage(response, 'Failed to fetch user profile'));
   }
 
   return await response.json();
@@ -313,14 +333,11 @@ export async function analyzeVideo(videoFile: File) {
   const formData = new FormData();
   formData.append('video', videoFile);
 
-  const response = await apiRequest('/analysis/video/', {
-    method: 'POST',
-    body: formData,
-  });
+  assertUploadSize(videoFile);
+  const response = await apiRequest('/analysis/video/', { method: 'POST', body: formData }, uploadBase());
 
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || 'Video analysis failed');
+    throw new Error(await errorMessage(response, 'Video analysis failed'));
   }
 
   return await response.json();
