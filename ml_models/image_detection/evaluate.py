@@ -1,4 +1,14 @@
 """
+LEGACY (ResNet50) - NOT used by the deployed system.
+
+The deployed image/video detector is a ViT-Base/16 (ml_models/image_detection/inference.py,
+weights phase4_replay_best.pth: labels 0=Real, 1=Fake, Normalize(0.5, 0.5), Resize(224, 224)).
+This file belongs to the earlier ResNet50 experiment (ImageFolder labels fake=0, real=1,
+ImageNet normalisation, Resize(256)+CenterCrop(224)). Kept for reference only.
+The ViT fine-tuning was done in a separate Kaggle notebook (see evaluate_vit.py).
+"""
+
+"""
 ==============================================================================
 EVALUATION SCRIPT - Test Trained Model
 ==============================================================================

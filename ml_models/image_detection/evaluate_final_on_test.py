@@ -1,11 +1,15 @@
 """
-Final Model (phase4_replay_best) - Evaluate on dataset/train.
+Final Model (phase4_replay_best) - evaluate on a held-out split.
 
-Uses: dmi-backend/dataset/train/real and dataset/train/fake.
-Same model & preprocessing as backend.
+Uses: dmi-backend/dataset/<split>/real and dataset/<split>/fake (default split: test).
+Same model & preprocessing as the backend.
 
 Run from dmi-backend:
-    python ml_models/image_detection/evaluate_final_on_test.py
+    python ml_models/image_detection/evaluate_final_on_test.py            # dataset/test
+    python ml_models/image_detection/evaluate_final_on_test.py --split val
+
+NOTE: evaluating on dataset/train measures training accuracy, not generalisation.
+Report numbers from the test split only.
 """
 import warnings
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -28,10 +32,19 @@ warnings.filterwarnings("ignore", message=".*Palette images with Transparency.*"
 Image.MAX_IMAGE_PIXELS = None
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
-# Paths: dmi-backend/dataset/train (has real/ and fake/)
+import argparse
+
+_parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+_parser.add_argument("--split", default="test", help="dataset/<split> folder with real/ and fake/ (default: test)")
+_ARGS, _ = _parser.parse_known_args()
+
+# Paths: dmi-backend/dataset/<split> (has real/ and fake/)
 BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 MODEL_PATH = BACKEND_ROOT / "ml_models" / "weights" / "phase4_replay_best.pth"
-TRAIN_FOLDER = BACKEND_ROOT / "dataset" / "train"
+SPLIT = _ARGS.split
+TRAIN_FOLDER = BACKEND_ROOT / "dataset" / SPLIT  # name kept for minimal diff; this is the EVAL folder
+if SPLIT == "train":
+    print("WARNING: evaluating on the TRAINING split -> this is training accuracy, not test accuracy.")
 
 BATCH_SIZE = 32
 # Use 0 on Windows to avoid DataLoader hang; use 4 on Linux
@@ -77,7 +90,7 @@ class TestFolderDataset(Dataset):
 def main():
     print()
     print("=" * 60)
-    print("  Final Model (phase4_replay_best) - Evaluate on dataset/train")
+    print(f"  Final Model (phase4_replay_best) - Evaluate on dataset/{SPLIT}")
     print("=" * 60)
     print()
 
@@ -86,13 +99,13 @@ def main():
         sys.exit(1)
 
     if not TRAIN_FOLDER.exists():
-        print(f"ERROR: dataset/train not found at {TRAIN_FOLDER}")
+        print(f"ERROR: dataset/{SPLIT} not found at {TRAIN_FOLDER}")
         sys.exit(1)
 
     real_dir = TRAIN_FOLDER / "real"
     fake_dir = TRAIN_FOLDER / "fake"
     if not real_dir.exists() or not fake_dir.exists():
-        print(f"ERROR: dataset/train must have real/ and fake/ subfolders.")
+        print(f"ERROR: dataset/{SPLIT} must have real/ and fake/ subfolders.")
         sys.exit(1)
 
     print(f"Model:   {MODEL_PATH}")
@@ -150,7 +163,7 @@ def main():
 
     # Metrics
     print("=" * 60)
-    print(f"  RESULTS (dataset/train)")
+    print(f"  RESULTS (dataset/{SPLIT})")
     print("=" * 60)
     print(f"  Total: {len(all_labels)}  |  Time: {elapsed:.1f}s  |  Speed: {len(all_labels)/elapsed:.0f} img/s\n")
 

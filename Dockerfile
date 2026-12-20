@@ -12,7 +12,13 @@ RUN apt-get update && apt-get install -y \
     libxext6 \
     libxrender-dev \
     libgomp1 \
+    ffmpeg \
     && rm -rf /var/lib/apt/lists/*
+
+# Hugging Face cache inside the image: the DeBERTa tokenizer/config are fetched at build time,
+# so no model files are downloaded while serving requests.
+ENV HF_HOME=/app/.hf-cache \
+    PYTHONUNBUFFERED=1
 
 # Upgrade pip
 RUN pip install --upgrade pip setuptools wheel
@@ -28,6 +34,9 @@ RUN pip install --default-timeout=1000 --retries 10 \
 
 RUN pip install --default-timeout=1000 --retries 10 \
     $(grep -v "^torch" requirements.txt | grep -v "^torchvision" | grep -v "^#" | sed '/^[[:space:]]*$/d' | tr '\n' ' ')
+
+# Cache the small DeBERTa-v3 tokenizer + config (the fine-tuned weights come from ml_models/weights)
+RUN python -c "from transformers import AutoConfig, AutoTokenizer; AutoConfig.from_pretrained('microsoft/deberta-v3-base'); AutoTokenizer.from_pretrained('microsoft/deberta-v3-base')"
 
 COPY . .
 

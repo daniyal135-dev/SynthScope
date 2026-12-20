@@ -92,7 +92,7 @@ class VideoPreprocessor:
         """
         self.fps = fps
         self.max_frames = max_frames
-        print(f"✓ VideoPreprocessor initialized: {fps} fps, max {max_frames} frames")
+        print(f"[ok] VideoPreprocessor initialized: {fps} fps, max {max_frames} frames")
     
     def get_video_info(self, video_path):
         """
@@ -213,7 +213,7 @@ class VideoPreprocessor:
             # Limit to max_frames (in case more were extracted)
             frame_paths = frame_paths[:self.max_frames]
             
-            print(f"✓ Extracted {len(frame_paths)} frames using FFmpeg")
+            print(f"[ok] Extracted {len(frame_paths)} frames using FFmpeg")
             return frame_paths
             
         except ffmpeg.Error as e:
@@ -286,7 +286,7 @@ class VideoPreprocessor:
         # Release video capture
         cap.release()
         
-        print(f"✓ Extracted {len(frame_paths)} frames using OpenCV")
+        print(f"[ok] Extracted {len(frame_paths)} frames using OpenCV")
         return frame_paths
     
     def extract_frames(self, video_path, output_dir, method='ffmpeg'):
@@ -313,7 +313,7 @@ class VideoPreprocessor:
                 return self.extract_frames_ffmpeg(video_path, output_dir)
             except Exception as e:
                 # FFmpeg failed, fall back to OpenCV
-                print(f"⚠ FFmpeg failed: {str(e)}")
+                print(f"[!] FFmpeg failed: {str(e)}")
                 print("  Falling back to OpenCV...")
                 return self.extract_frames_opencv(video_path, output_dir)
         else:
@@ -393,7 +393,7 @@ class VideoPreprocessor:
             frame_count += 1
         
         cap.release()
-        print(f"✓ Extracted {len(keyframe_paths)} keyframes (threshold={threshold})")
+        print(f"[ok] Extracted {len(keyframe_paths)} keyframes (threshold={threshold})")
         return keyframe_paths
     
     def sample_uniform_frames(self, video_path, n_frames=10):
@@ -445,7 +445,7 @@ class VideoPreprocessor:
                 frames.append(frame)
         
         cap.release()
-        print(f"✓ Sampled {len(frames)} frames uniformly")
+        print(f"[ok] Sampled {len(frames)} frames uniformly")
         return frames
     
     def create_video_thumbnail(self, video_path, output_path, timestamp=1.0):
@@ -482,7 +482,7 @@ class VideoPreprocessor:
                 .run(capture_stdout=True, capture_stderr=True)
             )
             
-            print(f"✓ Created thumbnail at {timestamp}s")
+            print(f"[ok] Created thumbnail at {timestamp}s")
             return output_path
             
         except ffmpeg.Error as e:

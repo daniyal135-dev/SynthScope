@@ -36,7 +36,23 @@ import cv2
 from PIL import Image
 from pathlib import Path
 from torchvision import transforms
-from transformers import ViTForImageClassification
+from transformers import ViTConfig, ViTForImageClassification
+
+from ml_models.errors import InvalidMediaError, ModelUnavailableError
+
+# Refuse absurdly large images (decompression bombs) instead of exhausting memory.
+Image.MAX_IMAGE_PIXELS = 40_000_000
+
+
+def _open_rgb(image_path) -> Image.Image:
+    try:
+        with Image.open(image_path) as im:
+            im.load()
+            return im.convert("RGB")
+    except Image.DecompressionBombError as e:
+        raise InvalidMediaError("Image is too large (pixel count).") from e
+    except Exception as e:  # truncated / not an image / unsupported
+        raise InvalidMediaError("The file could not be read as an image.") from e
 
 
 def _attention_rollout_cls_to_patches(attentions_tuple):
@@ -167,18 +183,36 @@ class ImageDetectionService:
             self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         else:
             self.device = device
-        print(f"✓ Using device: {self.device}")
+        print(f"[ok] Using device: {self.device}")
 
         if not model_path or not os.path.exists(model_path):
-            raise FileNotFoundError(f"ViT model not found at {model_path}. Put phase4_replay_best.pth in ml_models/weights/.")
+            raise ModelUnavailableError(
+                f"ViT weights not found at {model_path}. Put phase4_replay_best.pth in ml_models/weights/ "
+                "(or set MODEL_URL so the start script can download it)."
+            )
 
-        self.model = ViTForImageClassification.from_pretrained(
-            "google/vit-base-patch16-224-in21k",
+        # Build ViT-Base/16 (224) from a local config instead of downloading the base checkpoint
+        # from Hugging Face on the first request: our fine-tuned state dict replaces every weight anyway.
+        # ViTConfig() defaults == google/vit-base-patch16-224-in21k architecture.
+        config = ViTConfig(
+            image_size=224,
+            patch_size=16,
             num_labels=2,
             id2label={0: "Real", 1: "Fake"},
             label2id={"Real": 0, "Fake": 1},
         )
-        self.model.load_state_dict(torch.load(model_path, map_location="cpu"))
+        self.model = ViTForImageClassification(config)
+        state = torch.load(model_path, map_location="cpu", weights_only=True)
+        missing, unexpected = self.model.load_state_dict(state, strict=False)
+        if missing or unexpected:
+            raise ModelUnavailableError(
+                f"ViT checkpoint does not match the architecture (missing={missing[:3]}, unexpected={unexpected[:3]})."
+            )
+        del state
+        # Inference only: weights never need gradients. The heatmap only needs d(score)/d(input),
+        # so freezing parameters avoids allocating ~340 MB of .grad buffers.
+        for p in self.model.parameters():
+            p.requires_grad_(False)
         self.model.to(self.device)
         self.model.eval()
 
@@ -188,9 +222,9 @@ class ImageDetectionService:
             transforms.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5]),
         ])
         self.class_names = ["Real", "Fake"]
-        print(f"✓ Loaded ViT (phase4_replay_best) from: {model_path}")
+        print(f"[ok] Loaded ViT (phase4_replay_best) from: {model_path}")
         print("="*50)
-        print("✓ ImageDetectionService ready!")
+        print("[ok] ImageDetectionService ready!")
         print("="*50)
     
     def predict(self, image_path):
@@ -219,7 +253,7 @@ class ImageDetectionService:
         }
         """
         try:
-            img = Image.open(image_path).convert("RGB")
+            img = _open_rgb(image_path)
             input_tensor = self.vit_transform(img).unsqueeze(0).to(self.device)
             with torch.no_grad():
                 output = self.model(pixel_values=input_tensor).logits
@@ -236,10 +270,12 @@ class ImageDetectionService:
             }
             return result
             
+        except InvalidMediaError:
+            raise
         except Exception as e:
-            raise ValueError(f"Error during prediction: {str(e)}")
+            raise RuntimeError(f"Error during prediction: {e}") from e
     
-    def predict_with_heatmap(self, image_path, output_dir=None):
+    def predict_with_heatmap(self, image_path, output_dir=None, heatmap_name=None):
         """
         PREDICT WITH GRAD-CAM HEATMAP GENERATION
         
@@ -271,10 +307,10 @@ class ImageDetectionService:
             result = self.predict(image_path)
             heatmap_path = None
             if output_dir:
-                img = Image.open(image_path).convert("RGB")
+                img = _open_rgb(image_path)
                 os.makedirs(output_dir, exist_ok=True)
-                image_name = Path(image_path).stem
-                heatmap_path = os.path.join(output_dir, f'{image_name}_heatmap.jpg')
+                image_name = heatmap_name or f"{Path(image_path).stem}_heatmap"
+                heatmap_path = os.path.join(output_dir, f'{image_name}.jpg')
                 cam = _vit_combined_explainability(
                     self.model,
                     img,
@@ -289,9 +325,11 @@ class ImageDetectionService:
             result['heatmap_path'] = heatmap_path
             result['explanation'] = self.generate_explanation(result)
             return result
-            
+
+        except InvalidMediaError:
+            raise
         except Exception as e:
-            raise ValueError(f"Error during prediction with heatmap: {str(e)}")
+            raise RuntimeError(f"Error during prediction with heatmap: {e}") from e
     
     def predict_batch(self, image_paths, generate_heatmaps=False, output_dir=None):
         """
@@ -337,13 +375,13 @@ class ImageDetectionService:
                 
             except Exception as e:
                 # If one image fails, continue with others
-                print(f"  ✗ Error processing {image_path}: {str(e)}")
+                print(f"  [x] Error processing {image_path}: {str(e)}")
                 results.append({
                     'image_path': image_path,
                     'error': str(e)
                 })
         
-        print(f"✓ Batch processing complete: {len(results)} results")
+        print(f"[ok] Batch processing complete: {len(results)} results")
         return results
     
     def generate_explanation(self, result):
@@ -470,11 +508,11 @@ class ImageDetectionService:
             metadata['exif'] = exif_data
             result['metadata'] = metadata
             
-            print("✓ Metadata extracted successfully")
+            print("[ok] Metadata extracted successfully")
             
         except Exception as e:
             # Metadata extraction failed (not critical)
-            print(f"⚠ Could not extract metadata: {str(e)}")
+            print(f"[!] Could not extract metadata: {str(e)}")
             result['metadata'] = {}
         
         return result
@@ -484,9 +522,9 @@ class ImageDetectionService:
         if os.path.exists(model_path):
             self.model.load_state_dict(torch.load(model_path, map_location="cpu"))
             self.model.to(self.device)
-            print(f"✓ Loaded ViT from {model_path}")
+            print(f"[ok] Loaded ViT from {model_path}")
         else:
-            print(f"✗ Model not found at {model_path}")
+            print(f"[x] Model not found at {model_path}")
 
 
 # ==============================================================================

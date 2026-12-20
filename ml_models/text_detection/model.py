@@ -21,26 +21,28 @@ class AIGeneratedTextDetector(nn.Module):
     Pooling: first token hidden state (same convention as prior RoBERTa setup).
     """
 
-    def __init__(self, num_classes=2, model_name=DEFAULT_TEXT_ENCODER, dropout=0.3):
+    def __init__(self, num_classes=2, model_name=DEFAULT_TEXT_ENCODER, dropout=0.3, pretrained_backbone=True):
+        """
+        pretrained_backbone=True  -> download/load the base encoder weights (training).
+        pretrained_backbone=False -> build the encoder from its config only (inference: the
+                                     fine-tuned checkpoint overwrites every weight anyway, so
+                                     there is no need to fetch ~700 MB of base weights).
+        """
         super().__init__()
         self.model_name = model_name
         self.dropout_rate = dropout
 
-        try:
+        if pretrained_backbone:
             self.backbone = AutoModel.from_pretrained(model_name)
-            print(f"✓ Loaded backbone: {model_name}")
-        except Exception as e:
-            print(f"✗ Error loading backbone: {str(e)}")
-            print("  Falling back to random init from config (NOT RECOMMENDED)")
-            config = AutoConfig.from_pretrained(model_name)
-            self.backbone = AutoModel.from_config(config)
+        else:
+            self.backbone = AutoModel.from_config(AutoConfig.from_pretrained(model_name))
 
         hidden_size = self.backbone.config.hidden_size
         self.dropout = nn.Dropout(dropout)
         self.classifier = nn.Linear(hidden_size, num_classes)
         nn.init.xavier_uniform_(self.classifier.weight)
         nn.init.zeros_(self.classifier.bias)
-        print(f"✓ Classification head: {hidden_size} → {num_classes}")
+        print(f"[ok] Classification head: {hidden_size} -> {num_classes}")
 
     def forward(self, input_ids, attention_mask=None):
         outputs = self.backbone(
@@ -72,7 +74,7 @@ class AIGeneratedTextDetector(nn.Module):
             },
             save_path,
         )
-        print(f"✓ Model saved to: {save_path}")
+        print(f"[ok] Model saved to: {save_path}")
 
     @classmethod
     def load_model(cls, load_path, device="cpu"):
@@ -85,5 +87,5 @@ class AIGeneratedTextDetector(nn.Module):
         model.load_state_dict(checkpoint["model_state_dict"])
         model.to(device)
         model.eval()
-        print(f"✓ Model loaded from: {load_path}")
+        print(f"[ok] Model loaded from: {load_path}")
         return model

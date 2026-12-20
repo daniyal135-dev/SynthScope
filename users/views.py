@@ -4,12 +4,11 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, connection
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
-from .serializers import UserSerializer, CustomTokenObtainPairSerializer
+from .serializers import CustomTokenObtainPairSerializer, RegisterSerializer, UserSerializer
 
 User = get_user_model()
 
@@ -24,7 +23,7 @@ def health_check(request):
         checks["database_connection"] = "ok"
     except Exception as e:
         checks["database_connection"] = "failed"
-        errors.append({"step": "ensure_connection", "error": repr(e)})
+        errors.append({"step": "ensure_connection", "error": type(e).__name__})
 
     if checks.get("database_connection") == "ok":
         try:
@@ -32,7 +31,7 @@ def health_check(request):
             checks["users_query"] = "ok"
         except Exception as e:
             checks["users_query"] = "failed"
-            errors.append({"step": "users_query", "error": repr(e)})
+            errors.append({"step": "users_query", "error": type(e).__name__})
 
     ok = (
         checks.get("database_connection") == "ok"
@@ -46,39 +45,34 @@ def health_check(request):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+    throttle_scope = 'auth'
 
-@api_view(['POST'])
-@permission_classes([AllowAny])
-def register(request):
-    serializer = UserSerializer(data=request.data)
-    if serializer.is_valid():
+
+class RegisterView(generics.GenericAPIView):
+    """POST /api/auth/register/ {username, email, password} -> 201 with the public profile."""
+
+    serializer_class = RegisterSerializer
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_scope = 'auth'
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        if not serializer.is_valid():
+            errors = serializer.errors
+            # one readable message for the frontend + the field errors
+            first_field, first_msgs = next(iter(errors.items()))
+            msg = first_msgs[0] if isinstance(first_msgs, list) and first_msgs else str(first_msgs)
+            return Response({'error': str(msg), **errors}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            user = User.objects.create_user(
-                username=serializer.validated_data['username'],
-                email=serializer.validated_data['email'],
-                password=request.data['password'],
-            )
-        except DjangoValidationError as e:
-            return Response(
-                {'error': e.messages if hasattr(e, 'messages') else str(e)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            user = serializer.save()
         except IntegrityError:
-            return Response(
-                {'error': 'Username or email is already registered.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return Response({'error': 'Username or email is already registered.'}, status=status.HTTP_400_BAD_REQUEST)
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
-    errors = serializer.errors
-    # Clear message when username is already taken
-    if 'username' in errors:
-        msg = errors['username']
-        if isinstance(msg, list) and msg and 'already exists' in str(msg[0]).lower():
-            return Response(
-                {'error': 'This username is already taken. Please choose a different username.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-    return Response(errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+register = RegisterView.as_view()
+
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])

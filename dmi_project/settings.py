@@ -2,12 +2,20 @@ import os
 from pathlib import Path
 from datetime import timedelta
 from decouple import config
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-this-in-production')
+# Safe by default: DEBUG must be switched on explicitly (DEBUG=True in .env for local dev).
+DEBUG = config('DEBUG', default=False, cast=bool)
 
-DEBUG = config('DEBUG', default=True, cast=bool)
+_INSECURE_KEY = 'django-insecure-dev-only'
+SECRET_KEY = config('SECRET_KEY', default=_INSECURE_KEY if DEBUG else '')
+if not DEBUG and (not SECRET_KEY or SECRET_KEY.startswith('django-insecure')):
+    raise ImproperlyConfigured(
+        'SECRET_KEY must be set to a strong random value when DEBUG is False. '
+        'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(50))"'
+    )
 
 ALLOWED_HOSTS = [
     h.strip()
@@ -139,42 +147,58 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
+    # Rate limits for views that declare a `throttle_scope` (login/register, model inference).
+    'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.ScopedRateThrottle'],
+    'DEFAULT_THROTTLE_RATES': {
+        'auth': config('THROTTLE_AUTH', default='10/min'),
+        'analysis': config('THROTTLE_ANALYSIS', default='30/hour'),
+    },
 }
 
+def _csv(name, default=''):
+    return [v.strip() for v in config(name, default=default).split(',') if v.strip()]
+
+
+# --- CORS: explicit origins only. Add your own with CORS_EXTRA_ORIGINS (comma-separated).
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "https://dmi-frontend.vercel.app",
-]
-# Allow Vercel preview deployments too (e.g. dmi-frontend-git-*.vercel.app)
-CORS_ALLOWED_ORIGIN_REGEXES = [
-    r"^https://.*\.vercel\.app$",
-]
-
-_cors_extra = config("CORS_EXTRA_ORIGINS", default="").strip()
-if _cors_extra:
-    CORS_ALLOWED_ORIGINS.extend(
-        [o.strip() for o in _cors_extra.split(",") if o.strip()]
-    )
-
-# Allow credentials for CORS
+] + _csv("CORS_EXTRA_ORIGINS")
+# Optional regexes, e.g. this project's Vercel previews only:
+#   CORS_ORIGIN_REGEXES=^https://dmi-frontend-[a-z0-9-]+-YOURTEAM\.vercel\.app$
+# (A blanket *.vercel.app pattern would trust every Vercel site on the internet.)
+CORS_ALLOWED_ORIGIN_REGEXES = _csv("CORS_ORIGIN_REGEXES")
 CORS_ALLOW_CREDENTIALS = True
+# Allow-all only for local development, and only when explicitly running with DEBUG=True.
+CORS_ALLOW_ALL_ORIGINS = DEBUG and config("CORS_ALLOW_ALL", default=True, cast=bool)
 
-# For development, allow all origins (remove in production)
-if DEBUG:
-    CORS_ALLOW_ALL_ORIGINS = True
+from corsheaders.defaults import default_headers  # noqa: E402
 
-# Django 4+ — trusted origins for HTTPS (admin, CSRF on cross-subdomain if needed)
-CSRF_TRUSTED_ORIGINS = config(
+CORS_ALLOW_HEADERS = (*default_headers, "ngrok-skip-browser-warning")
+
+CSRF_TRUSTED_ORIGINS = _csv(
     "CSRF_TRUSTED_ORIGINS",
-    default="https://dmi-frontend.vercel.app,https://*.vercel.app,https://dmi-backend-production.up.railway.app",
-).split(",")
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in CSRF_TRUSTED_ORIGINS if o.strip()]
-_csrf_extra = config("CSRF_TRUSTED_ORIGINS_EXTRA", default="").strip()
-if _csrf_extra:
-    CSRF_TRUSTED_ORIGINS.extend(
-        [o.strip() for o in _csrf_extra.split(",") if o.strip()]
-    )
+    default="https://dmi-frontend.vercel.app,https://dmi-backend-production.up.railway.app",
+) + _csv("CSRF_TRUSTED_ORIGINS_EXTRA")
+
+# --- HTTPS hardening when running in production behind a TLS proxy (Railway, etc.)
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    X_FRAME_OPTIONS = "DENY"
+    SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=0, cast=int)
+
+# Serve /media/ (uploads + heatmaps) from Django even when DEBUG is False.
+# Fine for a demo / single instance; put media on object storage for real scale.
+SERVE_MEDIA = config("SERVE_MEDIA", default=True, cast=bool)
+
+# Upload limits (Django rejects larger request bodies before our views run).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # non-file form fields / JSON
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # larger files stream to a temp file
 
 CELERY_BROKER_URL = config('REDIS_URL', default='redis://localhost:6379/0')
 CELERY_RESULT_BACKEND = config('REDIS_URL', default='redis://localhost:6379/0')

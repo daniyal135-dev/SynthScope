@@ -39,6 +39,7 @@ import numpy as np                     # NumPy: Array operations
 
 # Import our modules
 from .model import AIGeneratedTextDetector, DEFAULT_TEXT_ENCODER
+from ..errors import ModelUnavailableError
 from ..preprocessing.text_preprocessor import TextPreprocessor  # Text preprocessing
 
 
@@ -106,119 +107,85 @@ class TextDetectionService:
         else:
             self.device = torch.device(device)
         
-        print(f"✓ TextDetectionService initialized on: {self.device}")
+        print(f"[ok] TextDetectionService initialized on: {self.device}")
 
         # ============== LOAD MODEL + TOKENIZER (tokenizer must match checkpoint) ==============
-        if model_path and os.path.exists(model_path):
-            print(f"✓ Loading trained model from: {model_path}")
-            checkpoint = torch.load(model_path, map_location="cpu")
-            encoder_name = checkpoint.get("model_name", DEFAULT_TEXT_ENCODER)
-            self.preprocessor = TextPreprocessor(model_name=encoder_name, max_length=512)
-            self.model = AIGeneratedTextDetector(
-                num_classes=checkpoint.get("num_classes", 2),
-                model_name=encoder_name,
-                dropout=checkpoint.get("dropout", 0.3),
+        # No fallback: without the fine-tuned checkpoint the classifier head would be random and
+        # every verdict meaningless, so we fail loudly and the API answers 503.
+        if not model_path or not os.path.exists(model_path):
+            raise ModelUnavailableError(
+                f"Text model weights not found at {model_path}. Put deberta-v3-bestmodel.pth in "
+                "ml_models/weights/ (or set TEXT_MODEL_URL so the start script can download it)."
             )
-            self.model.load_state_dict(checkpoint["model_state_dict"])
-            del checkpoint
-            self.model.to(self.device)
-            self.model.eval()
-        else:
-            self.preprocessor = TextPreprocessor(
-                model_name=DEFAULT_TEXT_ENCODER, max_length=512
-            )
-            if model_path:
-                print(f"⚠ Model not found at {model_path}. Using pretrained encoder only.")
-            else:
-                print("⚠ No model path provided. Using pretrained encoder only.")
+        checkpoint = torch.load(model_path, map_location="cpu", weights_only=False)
+        if not isinstance(checkpoint, dict) or "model_state_dict" not in checkpoint:
+            raise ModelUnavailableError(f"Unexpected text checkpoint format in {model_path}.")
+        encoder_name = checkpoint.get("model_name", DEFAULT_TEXT_ENCODER)
+        self.preprocessor = TextPreprocessor(model_name=encoder_name, max_length=512)
+        self.model = AIGeneratedTextDetector(
+            num_classes=checkpoint.get("num_classes", 2),
+            model_name=encoder_name,
+            dropout=checkpoint.get("dropout", 0.3),
+            pretrained_backbone=False,
+        )
+        self.model.load_state_dict(checkpoint["model_state_dict"])
+        del checkpoint
+        for p in self.model.parameters():
+            p.requires_grad_(False)
+        self.model.to(self.device)
+        self.model.eval()
 
-            self.model = AIGeneratedTextDetector(
-                num_classes=2, model_name=DEFAULT_TEXT_ENCODER
-            )
-            self.model.to(self.device)
-            self.model.eval()
-        
         # Class names
         self.class_names = ['human', 'ai-generated']
     
+    # Long texts are split into overlapping word windows (each well under 512 tokens) and the
+    # class probabilities are averaged, so the whole text counts, not just the opening.
+    WINDOW_WORDS = 320
+    WINDOW_OVERLAP = 40
+    MAX_WINDOWS = 8
+
+    def _windows(self, text):
+        words = text.split()
+        if len(words) <= self.WINDOW_WORDS:
+            return [text]
+        step = self.WINDOW_WORDS - self.WINDOW_OVERLAP
+        chunks = [" ".join(words[i:i + self.WINDOW_WORDS]) for i in range(0, len(words), step)]
+        chunks = [c for c in chunks if c.strip()]
+        if len(chunks) > self.MAX_WINDOWS:
+            # keep an even spread across the document
+            idx = [round(k * (len(chunks) - 1) / (self.MAX_WINDOWS - 1)) for k in range(self.MAX_WINDOWS)]
+            chunks = [chunks[i] for i in sorted(set(idx))]
+        return chunks
+
     def predict(self, text):
         """
-        PREDICT IF TEXT IS AI-GENERATED
-        
-        Main prediction function. Use this for single text analysis.
-        
-        Args:
-            text (str): Input text to analyze
-                Example: "This is a human-written article about deepfakes."
-        
-        Returns:
-            dict: Prediction results containing:
-                - verdict: 'human' or 'ai-generated'
-                - confidence: Confidence score (0.0 to 1.0)
-                - probabilities: Dict of class probabilities
-                - predicted_class: Class index (0=human, 1=ai-generated)
-        
-        EXAMPLE OUTPUT:
-        {
-            'verdict': 'ai-generated',
-            'confidence': 0.95,
-            'probabilities': {'human': 0.05, 'ai-generated': 0.95},
-            'predicted_class': 1
-        }
+        Returns {'verdict': 'human'|'ai-generated', 'confidence', 'probabilities', 'predicted_class',
+        'sections_scored'}. Probabilities are the mean over all scored sections.
         """
         try:
-            # ============== STEP 1: PREPROCESS TEXT ==============
-            # Tokenize text (convert to token IDs)
-            encoded = self.preprocessor.tokenize(text)
-            
-            # Move to device
-            input_ids = encoded['input_ids'].to(self.device)
-            attention_mask = encoded['attention_mask'].to(self.device)
-            
-            # ============== STEP 2: FORWARD PASS (PREDICTION) ==============
-            # Disable gradient computation (faster inference, saves memory)
+            windows = self._windows(text)
+            probs_sum = None
             with torch.no_grad():
-                # Forward pass through model
-                logits = self.model(input_ids, attention_mask)
-                # logits shape: (1, 2) → [[Human_score, AI_score]]
-                # Example: [[-1.5, 2.1]] → AI-generated is more likely (class 1)
-                
-                # Convert logits to probabilities using softmax
-                probabilities = torch.softmax(logits, dim=1)
-                # Example: [[-1.5, 2.1]] → [[0.05, 0.95]]
-                
-                # Get predicted class and confidence
-                confidence, predicted_class = torch.max(probabilities, 1)
-                # confidence: highest probability
-                # predicted_class: index of highest probability (0 or 1)
-            
-            # ============== STEP 3: EXTRACT RESULTS ==============
-            # Convert from tensors to Python numbers
-            pred_class_idx = predicted_class.item()         # 0 or 1
-            pred_label = self.class_names[pred_class_idx]   # "human" or "ai-generated"
-            conf_score = confidence.item()                  # e.g., 0.95
-            
-            # Get probabilities for both classes
-            probs = probabilities[0].cpu().numpy()  # Convert to numpy array
-            
-            # ============== STEP 4: CREATE RESULT DICTIONARY ==============
-            # IMPORTANT: probs[0] = probability of class 0 (Human)
-            #            probs[1] = probability of class 1 (AI-generated)
-            result = {
-                'verdict': pred_label,  # 'human' or 'ai-generated'
-                'confidence': float(conf_score),  # 0.95
-                'probabilities': {
-                    'human': float(probs[0]),  # Probability of class 0 (Human)
-                    'ai-generated': float(probs[1])   # Probability of class 1 (AI-generated)
-                },
-                'predicted_class': int(pred_class_idx)  # 0 or 1
+                for chunk in windows:
+                    encoded = self.preprocessor.tokenize(chunk)
+                    logits = self.model(
+                        encoded['input_ids'].to(self.device),
+                        encoded['attention_mask'].to(self.device),
+                    )
+                    p = torch.softmax(logits, dim=1)[0].cpu()
+                    probs_sum = p if probs_sum is None else probs_sum + p
+            probs = (probs_sum / len(windows)).numpy()
+            pred_class_idx = int(probs.argmax())
+            return {
+                'verdict': self.class_names[pred_class_idx],
+                'confidence': float(probs[pred_class_idx]),
+                'probabilities': {'human': float(probs[0]), 'ai-generated': float(probs[1])},
+                'predicted_class': pred_class_idx,
+                'sections_scored': len(windows),
             }
-            
-            return result
-            
         except Exception as e:
-            raise ValueError(f"Error during prediction: {str(e)}")
-    
+            raise RuntimeError(f"Error during text prediction: {e}") from e
+
     def predict_with_explanation(self, text):
         """
         PREDICT WITH EXPLANATION
@@ -305,35 +272,27 @@ class TextDetectionService:
         confidence = result['confidence']
         prob_human = result['probabilities']['human']
         prob_ai = result['probabilities']['ai-generated']
-        
-        # Determine confidence level
+        sections = result.get('sections_scored', 1)
+
         if confidence >= 0.9:
-            conf_level = "highly likely"
+            conf_level = "very likely"
         elif confidence >= 0.7:
             conf_level = "likely"
-        elif confidence >= 0.5:
-            conf_level = "possibly"
         else:
-            conf_level = "uncertain"
-        
-        # Generate explanation based on verdict
-        if verdict == 'ai-generated':
-            explanation = (
-                f"The text is {conf_level} to be AI-GENERATED ({confidence*100:.1f}% confidence). "
-                f"The model detected patterns typical of AI-generated content, such as "
-                f"repetitive phrasing, uniform sentence structure, or lack of natural variation. "
-                f"Human-written probability: {prob_human*100:.1f}%, "
-                f"AI-generated probability: {prob_ai*100:.1f}%."
-            )
-        else:  # human
-            explanation = (
-                f"The text is {conf_level} to be HUMAN-WRITTEN ({confidence*100:.1f}% confidence). "
-                f"The model detected natural language patterns, varied sentence structure, "
-                f"and authentic writing style typical of human authors. "
-                f"Human-written probability: {prob_human*100:.1f}%, "
-                f"AI-generated probability: {prob_ai*100:.1f}%."
-            )
-        
+            conf_level = "possibly"
+
+        label = "AI-GENERATED" if verdict == 'ai-generated' else "HUMAN-WRITTEN"
+        scope = (
+            f"The text was scored in {sections} overlapping sections and the results were averaged. "
+            if sections > 1 else ""
+        )
+        explanation = (
+            f"The DeBERTa-v3 classifier rates this text as {conf_level} {label} "
+            f"(AI-generated probability {prob_ai*100:.1f}%, human-written {prob_human*100:.1f}%). "
+            f"{scope}"
+            "The score reflects statistical patterns the model learned from human and AI-written "
+            "examples; it does not identify specific phrases. Short or heavily edited texts are less reliable."
+        )
         return explanation
     
     def get_attention_weights(self, text):

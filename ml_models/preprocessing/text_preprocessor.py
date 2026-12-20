@@ -63,12 +63,12 @@ class TextPreprocessor:
         
         try:
             self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-            print(f"✓ Loaded tokenizer: {model_name}")
+            print(f"[ok] Loaded tokenizer: {model_name}")
             
         except Exception as e:
             # If download fails (no internet), set to None
             self.tokenizer = None
-            print(f"✗ Warning: Could not load tokenizer: {str(e)}")
+            print(f"[x] Warning: Could not load tokenizer: {str(e)}")
             print("  You'll need internet connection for first-time download.")
     
     def clean_text(self, text):
@@ -360,7 +360,7 @@ class TextPreprocessor:
         """
         # Check if text is too long
         if len(text.split()) > self.max_length:
-            print(f"⚠ Text is longer than {self.max_length} tokens. Using first chunk only.")
+            print(f"[!] Text is longer than {self.max_length} tokens. Using first chunk only.")
             # Split into chunks and use first one
             chunks = self.chunk_long_text(text)
             text = chunks[0]
