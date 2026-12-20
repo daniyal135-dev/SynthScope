@@ -1,0 +1,7 @@
+# Local-only material kept next to the code but never pushed to GitHub
+# extra / old model checkpoints (too large for git)
+models/
+# personal notes and exported chats
+notes/
+# separate product, not part of SynthScope
+gumroad/
