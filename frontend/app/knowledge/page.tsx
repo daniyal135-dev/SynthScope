@@ -51,7 +51,7 @@ export default function Knowledge() {
           eyebrow="Learn"
           title="Knowledge"
           accent="base"
-          subtitle="Short, practical guides on synthetic media: how it is made, how to spot it, and how DMI+ analyses it."
+          subtitle="Short, practical guides on synthetic media: how it is made, how to spot it, and how SynthScope analyses it."
         />
 
         {/* featured */}

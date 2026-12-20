@@ -4,7 +4,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * DMI+ design tokens. Brand: crimson red (synthetic / threat) + cyan (verified / authentic).
+ * SynthScope design tokens. Brand: crimson red (synthetic / threat) + cyan (verified / authentic).
  * Dark = deep space black. Light = cool paper. Both are first-class.
  *
  * PERFORMANCE RULES for this file:
@@ -406,27 +406,18 @@ body {
     display: none;
   }
 
-  /* Logo scan line: sweeps on hover of the parent .group */
-  .logo-scan {
-    transform-box: view-box;
-    transition: transform 0.3s ease;
+  /* Logo: on hover the scope ring turns and the escaping pixels drift out a little */
+  .logo-ring,
+  .logo-pixels {
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .group:hover .logo-scan {
-    animation: logo-scan 1.4s ease-in-out infinite;
+  .group:hover .logo-ring {
+    transform: rotate(-24deg);
   }
 
-  @keyframes logo-scan {
-    0%,
-    100% {
-      transform: translate3d(0, 0, 0);
-    }
-    25% {
-      transform: translate3d(0, -8px, 0);
-    }
-    75% {
-      transform: translate3d(0, 8px, 0);
-    }
+  .group:hover .logo-pixels {
+    transform: translate3d(1.5px, -1.5px, 0);
   }
 
   /* Corner brackets (forensic viewfinder) */

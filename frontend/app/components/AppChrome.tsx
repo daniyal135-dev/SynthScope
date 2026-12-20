@@ -61,17 +61,11 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       className="group flex shrink-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-app-accent/45"
     >
       <span className="relative flex h-9 w-9 items-center justify-center text-app-text">
-        <span className="glow-spot absolute -inset-2 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100 [--spot:var(--app-accent-soft)]" />
-        <LogoMark size={36} animated className="relative transition-transform duration-500 group-hover:scale-110" />
+        <LogoMark size={34} className="relative" />
       </span>
       {!compact ? (
-        <span className="flex flex-col leading-none">
-          <span className="font-display text-[17px] font-bold tracking-tight text-app-text">
-            DMI<span className="text-app-accent">+</span>
-          </span>
-          <span className="mt-0.5 font-mono text-[9.5px] uppercase tracking-[0.22em] text-app-muted">
-            media forensics
-          </span>
+        <span className="font-display text-[20px] font-bold leading-none tracking-tight text-app-text">
+          Synth<span className="text-gradient">Scope</span>
         </span>
       ) : null}
     </Link>
@@ -315,7 +309,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-app-border py-6 text-center font-mono text-[11px] tracking-wider text-app-muted">
-        © {new Date().getFullYear()} DMI+ · Deepfake Media Intelligence
+        © {new Date().getFullYear()} SynthScope · See through synthetic media
       </div>
     </footer>
   );

@@ -41,7 +41,7 @@ export default function SignIn() {
       subtitle="Sign in to run analyses and view your history."
       footer={
         <>
-          New to DMI+?{' '}
+          New to SynthScope?{' '}
           <Link href="/auth/signup" className="font-semibold text-app-accent hover:text-app-accent-hover">
             Create an account
           </Link>

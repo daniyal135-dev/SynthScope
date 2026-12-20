@@ -17,11 +17,11 @@ PREREQUISITES:
 
 INPUT:
     - Dataset 1: E:\Datasets\dataset1\
-    - Dataset 2: dmi-backend/dataset/organized_dataset2/
+    - Dataset 2: backend/dataset/organized_dataset2/
     - Dataset 3: E:\Datasets\archive_2\Human Faces Dataset\
 
 OUTPUT:
-    dmi-backend/dataset/
+    backend/dataset/
     ├── train/
     │   ├── real/ (~47.7K images)
     │   └── fake/ (~47.7K images)

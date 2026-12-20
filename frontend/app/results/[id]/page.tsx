@@ -166,7 +166,7 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
 
   const downloadReport = () => {
     const report = {
-      generated_by: 'DMI+ Deepfake Media Intelligence',
+      generated_by: 'SynthScope',
       generated_at: new Date().toISOString(),
       analysis_id: resultData.id,
       file_type: fileType,
@@ -180,7 +180,7 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `dmi-report-${resultData.id ?? resolvedParams.id}.json`;
+    a.download = `synthscope-report-${resultData.id ?? resolvedParams.id}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

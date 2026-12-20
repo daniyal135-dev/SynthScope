@@ -4,7 +4,7 @@ import { Moon, Sun } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
-export const THEME_STORAGE_KEY = 'dmi-theme-v2';
+export const THEME_STORAGE_KEY = 'synthscope-theme';
 
 export default function ThemeToggle({ className = '' }: { className?: string }) {
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');

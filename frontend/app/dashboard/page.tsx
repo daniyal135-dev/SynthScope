@@ -178,7 +178,7 @@ export default function Dashboard() {
         const msg = e instanceof Error ? e.message : '';
         setLoadError(
           /failed to fetch|networkerror/i.test(msg)
-            ? 'Could not reach the DMI+ server. Make sure the backend is running.'
+            ? 'Could not reach the SynthScope server. Make sure the backend is running.'
             : msg || 'Could not load your dashboard data.'
         );
       } finally {

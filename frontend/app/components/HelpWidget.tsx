@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, LifeBuoy, Search, X } from 'lucide-react';
 
 /**
- * Help panel: a searchable FAQ about DMI+.
+ * Help panel: a searchable FAQ about SynthScope.
  * It is deliberately NOT presented as an AI: answers are written by the team.
  */
 type Faq = { q: string; a: string; link?: { href: string; label: string }; tags: string };
@@ -20,7 +20,7 @@ const FAQ: Faq[] = [
   },
   {
     q: 'How does video detection work?',
-    a: 'DMI+ samples one frame per second (up to 30), scores each frame with the image model, and reports the video as synthetic if half or more of the frames are synthetic. The most suspicious frames are listed.',
+    a: 'SynthScope samples one frame per second (up to 30), scores each frame with the image model, and reports the video as synthetic if half or more of the frames are synthetic. The most suspicious frames are listed.',
     link: { href: '/upload/video', label: 'Open video detection' },
     tags: 'clip frames mp4',
   },
@@ -32,7 +32,7 @@ const FAQ: Faq[] = [
   },
   {
     q: 'What does “uncertain” mean?',
-    a: 'When the model’s top probability is below 60%, DMI+ does not force a real/fake call. Treat it as a signal to investigate further.',
+    a: 'When the model’s top probability is below 60%, SynthScope does not force a real/fake call. Treat it as a signal to investigate further.',
     tags: 'confidence threshold unsure',
   },
   {
@@ -55,7 +55,7 @@ const FAQ: Faq[] = [
   },
   {
     q: 'Where can I ask a question?',
-    a: 'Start a thread in the forum. Include where the media came from and a link to your DMI+ result.',
+    a: 'Start a thread in the forum. Include where the media came from and a link to your SynthScope result.',
     link: { href: '/forum', label: 'Go to the forum' },
     tags: 'community forum question',
   },
@@ -117,7 +117,7 @@ export default function HelpWidget() {
           >
             <div className="border-b border-app-border p-5">
               <div className="font-display text-lg font-bold text-app-text">How can we help?</div>
-              <p className="text-xs text-app-muted">Quick answers from the DMI+ team.</p>
+              <p className="text-xs text-app-muted">Quick answers from the SynthScope team.</p>
               <div className="relative mt-3">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-muted" />
                 <input

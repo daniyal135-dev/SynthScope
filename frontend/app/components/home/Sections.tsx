@@ -226,7 +226,7 @@ export function CompareSlider() {
             See <span className="text-gradient">what the model sees</span>
           </h2>
           <p className="mt-5 text-[15.5px] leading-relaxed text-app-muted">
-            A verdict alone is not enough. For every image, DMI+ blends ViT attention rollout with gradient saliency
+            A verdict alone is not enough. For every image, SynthScope blends ViT attention rollout with gradient saliency
             into a heatmap. Warm regions pushed the model toward <span className="text-app-accent">synthetic</span>.
             Authentic results are drawn in cool <span className="text-app-real">cyan</span> tones.
           </p>

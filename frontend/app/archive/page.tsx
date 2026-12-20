@@ -134,7 +134,7 @@ export default function Archive() {
 
   const friendly = (e: unknown) => {
     const msg = e instanceof Error ? e.message : '';
-    return /failed to fetch/i.test(msg) ? 'Could not reach the DMI+ server. Make sure the backend is running.' : msg || 'Something went wrong.';
+    return /failed to fetch/i.test(msg) ? 'Could not reach the SynthScope server. Make sure the backend is running.' : msg || 'Something went wrong.';
   };
 
   const load = useCallback(
@@ -180,7 +180,7 @@ export default function Archive() {
           eyebrow="Public archive"
           title="Deepfake"
           accent="archive"
-          subtitle="A reviewed collection of analyses shared by the community. Every entry links a real DMI+ verdict to its context."
+          subtitle="A reviewed collection of analyses shared by the community. Every entry links a real SynthScope verdict to its context."
         />
 
         {authed ? (

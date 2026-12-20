@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * "Forensic Orb": a particle sphere split down the middle, mirroring the DMI+ logo.
+ * "Forensic Orb": a particle sphere split down the middle, mirroring the SynthScope logo.
  *  - Left hemisphere: authentic. Ordered round particles in cyan.
  *  - Right hemisphere: synthetic. Particles snap to a pixel grid and drift
  *    apart as red square "pixels", like a face dissolving into data.

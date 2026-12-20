@@ -144,7 +144,7 @@ export default function Forum() {
         setPage(p);
       } catch (e) {
         const msg = e instanceof Error ? e.message : '';
-        setError(/failed to fetch/i.test(msg) ? 'Could not reach the DMI+ server. Make sure the backend is running.' : msg);
+        setError(/failed to fetch/i.test(msg) ? 'Could not reach the SynthScope server. Make sure the backend is running.' : msg);
       } finally {
         setLoading(false);
       }
@@ -259,7 +259,7 @@ export default function Forum() {
               <h3 className="font-display font-bold text-app-text">Posting guidelines</h3>
               <ul className="mt-3 space-y-2.5 text-sm text-app-muted">
                 {[
-                  'Link your DMI+ result when asking about a verdict.',
+                  'Link your SynthScope result when asking about a verdict.',
                   'Describe where the media came from.',
                   'No harassment, and never share non-consensual content.',
                   'A model score is evidence, not proof.',

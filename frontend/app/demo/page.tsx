@@ -93,7 +93,7 @@ export default function Demo() {
           eyebrow="Interactive demo"
           title="See the"
           accent="pipeline"
-          subtitle="Watch how DMI+ processes each kind of media, step by step, on built-in samples. No account needed."
+          subtitle="Watch how SynthScope processes each kind of media, step by step, on built-in samples. No account needed."
         />
 
         <div className="mb-8 flex justify-center">

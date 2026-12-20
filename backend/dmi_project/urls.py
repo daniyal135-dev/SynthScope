@@ -7,6 +7,10 @@ from django.views.static import serve
 
 from users.views import health_check
 
+admin.site.site_header = 'SynthScope admin'
+admin.site.site_title = 'SynthScope admin'
+admin.site.index_title = 'Moderation & data'
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     # DB check (JSON). Use either /api/health/ or /health/ on Railway.

@@ -1,10 +1,10 @@
 """
 Final Model (phase4_replay_best) - evaluate on a held-out split.
 
-Uses: dmi-backend/dataset/<split>/real and dataset/<split>/fake (default split: test).
+Uses: backend/dataset/<split>/real and dataset/<split>/fake (default split: test).
 Same model & preprocessing as the backend.
 
-Run from dmi-backend:
+Run from backend/:
     python ml_models/image_detection/evaluate_final_on_test.py            # dataset/test
     python ml_models/image_detection/evaluate_final_on_test.py --split val
 
@@ -38,7 +38,7 @@ _parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.
 _parser.add_argument("--split", default="test", help="dataset/<split> folder with real/ and fake/ (default: test)")
 _ARGS, _ = _parser.parse_known_args()
 
-# Paths: dmi-backend/dataset/<split> (has real/ and fake/)
+# Paths: backend/dataset/<split> (has real/ and fake/)
 BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 MODEL_PATH = BACKEND_ROOT / "ml_models" / "weights" / "phase4_replay_best.pth"
 SPLIT = _ARGS.split

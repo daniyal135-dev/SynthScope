@@ -72,16 +72,16 @@ export const ARTICLES: Article[] = [
           {
             type: 'callout',
             tone: 'info',
-            text: 'The goal of tools like DMI+ is to add evidence to a decision, not to replace human judgement.',
+            text: 'The goal of tools like SynthScope is to add evidence to a decision, not to replace human judgement.',
           },
         ],
       },
     ],
   },
   {
-    slug: 'how-dmi-detects',
-    title: 'How DMI+ detects synthetic media',
-    excerpt: 'The three detectors behind DMI+: a Vision Transformer, frame aggregation, and DeBERTa-v3.',
+    slug: 'how-synthscope-detects',
+    title: 'How SynthScope detects synthetic media',
+    excerpt: 'The three detectors behind SynthScope: a Vision Transformer, frame aggregation, and DeBERTa-v3.',
     category: 'technical',
     level: 'Intermediate',
     minutes: 7,
@@ -97,7 +97,7 @@ export const ARTICLES: Article[] = [
           },
           {
             type: 'p',
-            text: 'To explain the decision, DMI+ combines attention rollout (which patches the transformer attended to) with gradient saliency (which pixels most changed the output) into a heatmap. Warm colours mark regions that pushed the score toward “synthetic”.',
+            text: 'To explain the decision, SynthScope combines attention rollout (which patches the transformer attended to) with gradient saliency (which pixels most changed the output) into a heatmap. Warm colours mark regions that pushed the score toward “synthetic”.',
           },
         ],
       },
@@ -133,7 +133,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             type: 'p',
-            text: 'Each verdict comes with the model’s confidence. When the top probability is below 60%, DMI+ reports the result as uncertain instead of forcing a real/fake call.',
+            text: 'Each verdict comes with the model’s confidence. When the top probability is below 60%, SynthScope reports the result as uncertain instead of forcing a real/fake call.',
           },
         ],
       },
@@ -231,7 +231,7 @@ export const ARTICLES: Article[] = [
   {
     slug: 'verification-workflow',
     title: 'A five-step verification workflow',
-    excerpt: 'How to check a suspicious file end to end, combining DMI+ with open-source techniques.',
+    excerpt: 'How to check a suspicious file end to end, combining SynthScope with open-source techniques.',
     category: 'basics',
     level: 'Beginner',
     minutes: 4,
@@ -246,7 +246,7 @@ export const ARTICLES: Article[] = [
               { title: 'Find the source', text: 'Who posted it first? Check the account’s history and whether reputable outlets report the same thing.' },
               { title: 'Reverse search', text: 'Use reverse image search to find older or original versions of the picture or video frame.' },
               { title: 'Inspect the file', text: 'Look for the visual cues in “Spotting fakes”, and check metadata where it survives.' },
-              { title: 'Run a detector', text: 'Analyse the file in DMI+ and read the heatmap and explanation, not only the verdict.' },
+              { title: 'Run a detector', text: 'Analyse the file in SynthScope and read the heatmap and explanation, not only the verdict.' },
               { title: 'Decide and document', text: 'Combine all evidence, record what you found, and share it in the forum or archive if useful.' },
             ],
           },

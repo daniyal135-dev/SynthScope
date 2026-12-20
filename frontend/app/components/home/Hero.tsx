@@ -98,7 +98,7 @@ export default function Hero() {
             transition={{ delay: 0.55, duration: 0.7, ease: EASE }}
             className="mx-auto mt-6 max-w-xl text-[16.5px] leading-relaxed text-app-muted lg:mx-0"
           >
-            DMI+ inspects <strong className="font-semibold text-app-text">images</strong>,{' '}
+            SynthScope inspects <strong className="font-semibold text-app-text">images</strong>,{' '}
             <strong className="font-semibold text-app-text">video</strong> and{' '}
             <strong className="font-semibold text-app-text">text</strong> with a Vision Transformer and DeBERTa-v3,
             then shows you <em className="not-italic text-app-text">why</em>: a confidence score, an attention heatmap,
